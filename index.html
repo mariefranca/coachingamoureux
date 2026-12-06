@@ -359,6 +359,14 @@
     font-size: 1.4rem; font-weight: 400; font-style: italic;
   }
 
+    .form-error {
+    display: none; margin-top: 1rem; padding: 0.9rem 1rem;
+    border: 1px solid var(--rouge); background: #fff3f3;
+    color: var(--rouge-fonce); font-size: 0.8rem; line-height: 1.6; text-align: center;
+  }
+  .form-error a { color: var(--rouge); font-weight: 600; }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
   /* MODAL */
   .modal-overlay {
     display: none; position: fixed; inset: 0; z-index: 2000;
@@ -1034,6 +1042,12 @@
             <input type="text" name="travail" placeholder="Votre travail">
           </div>
         </div>
+        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+        <div class="form-error">
+          Oups, l'envoi n'a pas fonctionné. Réessayez, ou contactez Marie directement au
+          <a href="tel:5144424210">514-442-4210</a> ou à
+          <a href="mailto:mfarchibald@gmail.com">mfarchibald@gmail.com</a>.
+        </div>
         <div class="form-submit-wrap">
           <button type="submit" class="btn-primary">🎁 Réserver ma séance gratuite</button>
         </div>
@@ -1111,6 +1125,12 @@
             <input type="text" name="travail" placeholder="Votre travail">
           </div>
         </div>
+        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+        <div class="form-error">
+          Oups, l'envoi n'a pas fonctionné. Réessayez, ou contactez Marie directement au
+          <a href="tel:5144424210">514-442-4210</a> ou à
+          <a href="mailto:mfarchibald@gmail.com">mfarchibald@gmail.com</a>.
+        </div>
         <div class="form-submit-wrap">
           <button type="submit" class="btn-primary">Envoyer ma demande →</button>
         </div>
@@ -1165,26 +1185,37 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
   // FORM SUBMIT
-  function submitForm(e, formId, successId) {
+  async function submitForm(e, formId, successId) {
     e.preventDefault();
     const form = document.getElementById(formId);
-    const data = new FormData(form);
-    const params = new URLSearchParams();
-    params.append('_subject', 'Nouvelle demande de séance gratuite – Coach Amoureux');
-    params.append('_captcha', 'false');
-    params.append('_template', 'table');
-    for (const [k, v] of data.entries()) params.append(k, v);
-    fetch('https://formsubmit.co/ajax/mfarchibald@gmail.com', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
-      body: params.toString()
-    }).then(() => {
+    const btn = form.querySelector('button[type="submit"]');
+    const errBox = form.querySelector('.form-error');
+    const originalLabel = btn.textContent;
+    errBox.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Envoi en cours…';
+    const payload = Object.fromEntries(new FormData(form).entries());
+    payload._subject = 'Nouvelle demande de séance gratuite – Coach Amoureux';
+    payload._captcha = 'false';
+    payload._template = 'table';
+    try {
+      const res = await fetch('https://formsubmit.co/ajax/mfarchibald@gmail.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !(json.success === true || json.success === 'true')) {
+        throw new Error(json.message || 'Erreur ' + res.status);
+      }
       form.style.display = 'none';
       document.getElementById(successId).style.display = 'block';
-    }).catch(() => {
-      form.style.display = 'none';
-      document.getElementById(successId).style.display = 'block';
-    });
+    } catch (err) {
+      console.error('Erreur formulaire :', err);
+      errBox.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+    }
   }
 
   // FILTER TÉMOIGNAGES
