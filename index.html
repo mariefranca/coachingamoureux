@@ -1042,7 +1042,7 @@
             <input type="text" name="travail" placeholder="Votre travail">
           </div>
         </div>
-        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+        <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
         <div class="form-error">
           Oups, l'envoi n'a pas fonctionné. Réessayez, ou contactez Marie directement au
           <a href="tel:5144424210">514-442-4210</a> ou à
@@ -1125,7 +1125,7 @@
             <input type="text" name="travail" placeholder="Votre travail">
           </div>
         </div>
-        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+        <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
         <div class="form-error">
           Oups, l'envoi n'a pas fonctionné. Réessayez, ou contactez Marie directement au
           <a href="tel:5144424210">514-442-4210</a> ou à
@@ -1184,7 +1184,7 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
-  // FORM SUBMIT
+  // FORM SUBMIT (Web3Forms)
   async function submitForm(e, formId, successId) {
     e.preventDefault();
     const form = document.getElementById(formId);
@@ -1195,17 +1195,18 @@
     btn.disabled = true;
     btn.textContent = 'Envoi en cours…';
     const payload = Object.fromEntries(new FormData(form).entries());
-    payload._subject = 'Nouvelle demande de séance gratuite – Coach Amoureux';
-    payload._captcha = 'false';
-    payload._template = 'table';
+    payload.access_key = '30d801ea-88f9-4bd6-8467-fb43cd8ce80f';
+    payload.subject = 'Nouvelle demande de séance gratuite – Coach Amoureux';
+    payload.from_name = 'Site Coach Amoureux';
+    if (payload.email) payload.replyto = payload.email;
     try {
-      const res = await fetch('https://formsubmit.co/ajax/mfarchibald@gmail.com', {
+      const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(payload)
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok || !(json.success === true || json.success === 'true')) {
+      if (!res.ok || json.success !== true) {
         throw new Error(json.message || 'Erreur ' + res.status);
       }
       form.style.display = 'none';
